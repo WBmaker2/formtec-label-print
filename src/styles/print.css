@@ -1,0 +1,182 @@
+/* ==========================================================================
+   인쇄 전용 스타일
+   - 화면: #print-root는 숨김
+   - 인쇄: #root(앱 UI)를 숨기고 #print-root의 A4 시트만 출력
+   ========================================================================== */
+
+#print-root {
+  display: none;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+/* ---------- 정렬 테스트 페이지 (인쇄 전용 DOM) ---------- */
+.test-sheet {
+  color: #111;
+  font-family: var(--print-font);
+}
+
+.test-title {
+  position: absolute;
+  font-size: 8pt;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.test-meta {
+  position: absolute;
+  color: #333;
+  font-size: 6.5pt;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.test-outline {
+  position: absolute;
+  border: 0.35mm solid #111;
+  box-sizing: border-box;
+}
+
+.test-slot-num {
+  position: absolute;
+  top: 1.8mm;
+  left: 2.2mm;
+  font-size: 8pt;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.test-cross {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6mm;
+  height: 6mm;
+  transform: translate(-50%, -50%);
+}
+
+.test-cross::before,
+.test-cross::after {
+  content: '';
+  position: absolute;
+  background: #111;
+}
+
+.test-cross::before {
+  top: 0;
+  left: 50%;
+  width: 0.25mm;
+  height: 100%;
+  transform: translateX(-50%);
+}
+
+.test-cross::after {
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: 0.25mm;
+  transform: translateY(-50%);
+}
+
+.test-ruler {
+  position: absolute;
+  height: 5mm;
+}
+
+.test-ruler-line {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 0.25mm;
+  background: #111;
+}
+
+.test-ruler-tick {
+  position: absolute;
+  top: 0;
+  width: 0.2mm;
+  height: 1.3mm;
+  background: #111;
+}
+
+.test-ruler-tick.is-major {
+  width: 0.25mm;
+  height: 2.3mm;
+}
+
+.test-ruler-label {
+  position: absolute;
+  top: 2.7mm;
+  color: #111;
+  font-size: 6pt;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.test-note {
+  position: absolute;
+  color: #333;
+  font-size: 6pt;
+  line-height: 1.3;
+}
+
+/* ---------- 실제 인쇄 ---------- */
+@media print {
+  html,
+  body {
+    width: 210mm;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  body {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #root {
+    display: none !important;
+  }
+
+  #print-root {
+    display: block !important;
+  }
+
+  .sheet-print {
+    position: relative !important;
+    width: 210mm !important;
+    height: 297mm !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    break-after: page;
+    page-break-after: always;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .sheet-print:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  .label,
+  .label * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}

@@ -1,0 +1,43 @@
+import { defineConfig } from 'vitest/config';
+import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
+
+// GitHub Pages 프로젝트 경로: https://<user>.github.io/formtec-label-print/
+export default defineConfig({
+  base: '/formtec-label-print/',
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
+      manifest: {
+        name: '3114 라벨프린트',
+        short_name: '3114 라벨',
+        description:
+          '폼텍 3114(A4 8칸) 라벨지에 맞춰 입력하고 실제 프린터로 인쇄하는 로컬 우선 라벨 도구',
+        lang: 'ko',
+        dir: 'ltr',
+        theme_color: '#0d5c4d',
+        background_color: '#f2efe7',
+        display: 'standalone',
+        orientation: 'any',
+        start_url: './',
+        scope: './',
+        icons: [
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,woff,ttf}'],
+        cleanupOutdatedCaches: true,
+        navigateFallback: 'index.html',
+      },
+    }),
+  ],
+  test: {
+    environment: 'node',
+    include: ['src/test/**/*.test.ts'],
+  },
+});

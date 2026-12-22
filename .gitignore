@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-analyze/
+.vite/
+coverage/
+*.local
+*.log
+.DS_Store
+shots/
+.taste-skill/
