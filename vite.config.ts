@@ -8,7 +8,7 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
         name: '3114 라벨프린트',
@@ -33,6 +33,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,woff,ttf}'],
         cleanupOutdatedCaches: true,
         navigateFallback: 'index.html',
+        // 정적 규격 안내 페이지(/specs/...)는 SPA fallback 대신 네트워크에서 직접 받는다.
+        navigateFallbackDenylist: [/\/specs\//],
       },
     }),
   ],

@@ -1,28 +1,31 @@
 import type { CSSProperties } from 'react';
-import { SHEET_GEOMETRY, SLOT_COUNT, mm, slotRectMm } from '../lib/geometry';
-import type { OffsetMm } from '../lib/types';
+import { mm, slotRectMm } from '../lib/geometry';
+import { slotCount } from '../lib/presets';
+import type { OffsetMm, SheetPreset } from '../lib/types';
 
 interface PrintTestSheetProps {
+  preset: SheetPreset;
   offset: OffsetMm;
   profileName: string;
 }
 
 /**
- * 정렬 테스트 페이지. 8칸 외곽선과 100mm 자를 실제 mm 위치에 그린다.
+ * 정렬 테스트 페이지. 규격의 모든 칸 외곽선과 100mm 자를 실제 mm 위치에 그린다.
  * 현재 프린터 보정값(offset)이 외곽선에 반영되므로, 보정 후 다시 출력해 확인할 수 있다.
  */
-export function PrintTestSheet({ offset, profileName }: PrintTestSheetProps) {
-  const rects = Array.from({ length: SLOT_COUNT }, (_, index) => slotRectMm(index, offset));
+export function PrintTestSheet({ preset, offset, profileName }: PrintTestSheetProps) {
+  const count = slotCount(preset);
+  const rects = Array.from({ length: count }, (_, index) => slotRectMm(preset, index, offset));
   const sheetStyle: CSSProperties = {
-    width: mm(SHEET_GEOMETRY.widthMm),
-    height: mm(SHEET_GEOMETRY.heightMm),
+    width: mm(preset.pageWidthMm),
+    height: mm(preset.pageHeightMm),
   };
   const ticks = Array.from({ length: 21 }, (_, index) => index * 5);
 
   return (
     <div className="sheet sheet-print test-sheet" style={sheetStyle} data-print-sheet="true">
       <div className="test-title" style={{ left: '4.7mm', top: '4.2mm' }}>
-        3114 정렬 테스트 · A4 세로 · 여백 없음 · 배율 100%
+        {preset.code} 정렬 테스트 · A4 세로 · 여백 없음 · 배율 100%
       </div>
       <div className="test-meta" style={{ left: '4.7mm', top: '8.4mm' }}>
         프린터 프로필: {profileName} · 보정 X {offset.x >= 0 ? '+' : ''}

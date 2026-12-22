@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { ZoomIn } from 'lucide-react';
 import { countFilledLabels } from '../lib/projectOps';
+import { getProjectPreset } from '../lib/presets';
 import { hasPrintableContent } from '../lib/templates';
 import { useAppStore } from '../store/useAppStore';
 import { ContentTab } from './ContentTab';
@@ -12,6 +14,7 @@ export function Inspector() {
   const currentPageIndex = useAppStore((state) => state.currentPageIndex);
   const selectedSlotIndex = useAppStore((state) => state.selectedSlotIndex);
   const updateLabel = useAppStore((state) => state.updateLabel);
+  const openModal = useAppStore((state) => state.openModal);
 
   const [tab, setTab] = useState<InspectorTab>('content');
   const tabRefs = useRef<Record<InspectorTab, HTMLButtonElement | null>>({
@@ -27,6 +30,7 @@ export function Inspector() {
   const label = page?.slots[selectedSlotIndex];
   if (!project || !page || !label) return null;
 
+  const preset = getProjectPreset(project);
   const filled = hasPrintableContent(label);
   const filledCount = countFilledLabels(page);
 
@@ -59,11 +63,23 @@ export function Inspector() {
           <p className="inspector-eyebrow">선택한 라벨</p>
           <h2>{selectedSlotIndex + 1}번 라벨</h2>
         </div>
-        <div className="inspector-badges">
-          <span className="chip">{label.templateName}</span>
-          <span className={`chip ${filled ? 'chip-accent' : 'chip-muted'}`}>
-            {filled ? '내용 있음' : '빈 라벨'}
-          </span>
+        <div className="inspector-head-right">
+          <div className="inspector-badges">
+            <span className="chip">{label.templateName}</span>
+            <span className={`chip ${filled ? 'chip-accent' : 'chip-muted'}`}>
+              {filled ? '내용 있음' : '빈 라벨'}
+            </span>
+            {label.layoutMode === 'free' ? <span className="chip">자유 위치</span> : null}
+          </div>
+          <button
+            type="button"
+            className="btn btn-secondary btn-xs inspector-zoom-btn"
+            onClick={() => openModal({ type: 'zoom' })}
+            title="선택한 라벨을 크게 봅니다"
+          >
+            <ZoomIn size={15} aria-hidden="true" />
+            크게 보기
+          </button>
         </div>
       </div>
 
@@ -114,6 +130,7 @@ export function Inspector() {
             <ContentTab
               key={`${page.id}-${selectedSlotIndex}`}
               label={label}
+              preset={preset}
               onUpdate={updateLabel}
             />
           </div>
@@ -127,6 +144,7 @@ export function Inspector() {
           >
             <SheetTab
               label={label}
+              preset={preset}
               page={page}
               pageIndex={currentPageIndex}
               pageCount={project.pages.length}

@@ -1,22 +1,6 @@
-/**
- * 폼텍 3114(A4 8칸) 규격 상수.
- * 화면 미리보기와 인쇄가 모두 이 값만 사용한다.
- * 출처: 폼텍 카탈로그(99.1 × 67.7mm, 8칸), 호환 규격 자료(여백·간격 교차 확인).
- */
-export const SHEET_GEOMETRY = {
-  widthMm: 210,
-  heightMm: 297,
-  cols: 2,
-  rows: 4,
-  labelWidthMm: 99.1,
-  labelHeightMm: 67.7,
-  marginLeftMm: 4.7,
-  marginTopMm: 13,
-  pitchXMm: 101.6,
-  pitchYMm: 67.7,
-} as const;
+import { slotCount } from './presets';
+import type { SheetPreset } from './types';
 
-export const SLOT_COUNT = 8;
 export const MAX_PAGES = 30;
 export const MAX_BLOCKS = 12;
 export const MAX_OFFSET_MM = 10;
@@ -37,32 +21,36 @@ export interface RectMm {
   heightMm: number;
 }
 
-export function assertSlotIndex(index: number): void {
-  if (!Number.isInteger(index) || index < 0 || index >= SLOT_COUNT) {
+export function assertSlotIndex(preset: SheetPreset, index: number): void {
+  if (!Number.isInteger(index) || index < 0 || index >= slotCount(preset)) {
     throw new RangeError(`라벨 번호가 올바르지 않습니다: ${index}`);
   }
 }
 
-/** 행 우선(row-major) 번호: 1 2 / 3 4 / 5 6 / 7 8 */
-export function slotIndexToRowCol(index: number): RowCol {
-  assertSlotIndex(index);
-  return { row: Math.floor(index / SHEET_GEOMETRY.cols), col: index % SHEET_GEOMETRY.cols };
+/** 행 우선(row-major) 번호: 예) 2열이면 1 2 / 3 4 / 5 6 / 7 8 */
+export function slotIndexToRowCol(preset: SheetPreset, index: number): RowCol {
+  assertSlotIndex(preset, index);
+  return { row: Math.floor(index / preset.cols), col: index % preset.cols };
 }
 
 const roundMm = (value: number) => Math.round(value * 1000) / 1000;
 
-export function slotRectMm(index: number, offset: { x: number; y: number } = { x: 0, y: 0 }): RectMm {
-  const { row, col } = slotIndexToRowCol(index);
+export function slotRectMm(
+  preset: SheetPreset,
+  index: number,
+  offset: { x: number; y: number } = { x: 0, y: 0 },
+): RectMm {
+  const { row, col } = slotIndexToRowCol(preset, index);
   return {
-    xMm: roundMm(SHEET_GEOMETRY.marginLeftMm + col * SHEET_GEOMETRY.pitchXMm + offset.x),
-    yMm: roundMm(SHEET_GEOMETRY.marginTopMm + row * SHEET_GEOMETRY.pitchYMm + offset.y),
-    widthMm: SHEET_GEOMETRY.labelWidthMm,
-    heightMm: SHEET_GEOMETRY.labelHeightMm,
+    xMm: roundMm(preset.marginLeftMm + col * preset.pitchXMm + offset.x),
+    yMm: roundMm(preset.marginTopMm + row * preset.pitchYMm + offset.y),
+    widthMm: preset.labelWidthMm,
+    heightMm: preset.labelHeightMm,
   };
 }
 
-export function slotAriaLabel(index: number): string {
-  const { row, col } = slotIndexToRowCol(index);
+export function slotAriaLabel(preset: SheetPreset, index: number): string {
+  const { row, col } = slotIndexToRowCol(preset, index);
   return `${index + 1}번 라벨 (${row + 1}행 ${col + 1}열)`;
 }
 

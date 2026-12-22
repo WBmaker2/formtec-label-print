@@ -1,4 +1,4 @@
-import type { ColumnMapping, ParsedTable } from './types';
+import type { ColumnMapping, MappingField, ParsedTable } from './types';
 
 export type Delimiter = '\t' | ',' | ';';
 
@@ -218,12 +218,6 @@ export function parseTableText(text: string): ParsedTable {
   };
 }
 
-export interface MappingField {
-  blockId: string;
-  label: string;
-  kind: 'text' | 'qr' | 'barcode';
-}
-
 const FIELD_ALIASES: Record<string, string[]> = {
   받는분: ['받는분', '받는사람', '수령인', '이름', '성명', 'recipient', 'name', 'to'],
   연락처: ['연락처', '전화', '전화번호', '휴대폰', 'phone', 'tel', 'mobile'],
@@ -258,34 +252,34 @@ export function suggestMapping(
   headerRow: string[] | null,
   fields: MappingField[],
 ): ColumnMapping[] {
-  const usedBlocks = new Set<string>();
+  const usedFields = new Set<string>();
   const mappings: ColumnMapping[] = [];
   for (let colIndex = 0; colIndex < columnCount; colIndex += 1) {
-    let blockId: string | null = null;
+    let fieldKey: string | null = null;
     if (headerRow) {
       const header = normalizeHeader(headerRow[colIndex] ?? '');
       if (header) {
         const exact = fields.find(
-          (field) => !usedBlocks.has(field.blockId) && aliasesForField(field.label, field.kind).includes(header),
+          (field) => !usedFields.has(field.key) && aliasesForField(field.label, field.kind).includes(header),
         );
         if (exact) {
-          blockId = exact.blockId;
+          fieldKey = exact.key;
         } else {
           const partial = fields.find(
             (field) =>
-              !usedBlocks.has(field.blockId) &&
+              !usedFields.has(field.key) &&
               aliasesForField(field.label, field.kind).some(
                 (alias) => alias.length >= 2 && (header.includes(alias) || alias.includes(header)),
               ),
           );
-          blockId = partial?.blockId ?? null;
+          fieldKey = partial?.key ?? null;
         }
       }
     } else if (colIndex < fields.length) {
-      blockId = fields[colIndex].blockId;
+      fieldKey = fields[colIndex].key;
     }
-    if (blockId) usedBlocks.add(blockId);
-    mappings.push({ colIndex, blockId });
+    if (fieldKey) usedFields.add(fieldKey);
+    mappings.push({ colIndex, fieldKey });
   }
   return mappings;
 }

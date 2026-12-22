@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import {
   AlertCircle,
+  BookOpen,
   Check,
+  CheckCircle2,
+  Circle,
   Eye,
   EyeOff,
   FileSpreadsheet,
+  FolderOpen,
   LayoutTemplate,
   Loader2,
   PencilLine,
@@ -13,10 +17,10 @@ import {
   Redo2,
   Settings2,
   Undo2,
-  BookOpen,
 } from 'lucide-react';
-import { MAX_PAGES, SLOT_COUNT } from '../lib/geometry';
-import { countFilledLabels, projectHasContent } from '../lib/projectOps';
+import { MAX_PAGES } from '../lib/geometry';
+import { getProjectPreset, presetTitle, slotCount } from '../lib/presets';
+import { countFilledLabels, pageHasContent, projectFilledCount, projectHasContent } from '../lib/projectOps';
 import { useAppStore } from '../store/useAppStore';
 import { Brand } from './Brand';
 import { Inspector } from './Inspector';
@@ -45,12 +49,17 @@ export function Editor() {
   const past = useAppStore((state) => state.past);
   const future = useAppStore((state) => state.future);
   const saveStatus = useAppStore((state) => state.saveStatus);
+  const printHistory = useAppStore((state) => state.printHistory);
+  const profilesState = useAppStore((state) => state.profilesState);
+  const uiPrefs = useAppStore((state) => state.uiPrefs);
   const goToStart = useAppStore((state) => state.goToStart);
   const selectSlot = useAppStore((state) => state.selectSlot);
   const setCurrentPage = useAppStore((state) => state.setCurrentPage);
   const addPage = useAppStore((state) => state.addPage);
   const undo = useAppStore((state) => state.undo);
   const redo = useAppStore((state) => state.redo);
+  const updateLabel = useAppStore((state) => state.updateLabel);
+  const setUiPrefs = useAppStore((state) => state.setUiPrefs);
   const openModal = useAppStore((state) => state.openModal);
 
   const [showGuides, setShowGuides] = useState(true);
@@ -89,7 +98,17 @@ export function Editor() {
   }, []);
 
   if (!project) return null;
+  const preset = getProjectPreset(project);
+  const totalSlots = slotCount(preset);
   const page = project.pages[currentPageIndex] ?? project.pages[0];
+  const selectedLabel = page.slots[selectedSlotIndex];
+  const pageEmpty = !pageHasContent(page);
+  const filledTotal = projectFilledCount(project);
+  const hasLabelPrint = printHistory.some((entry) => entry.kind === 'labels');
+  const hasTestPrint =
+    printHistory.some((entry) => entry.kind === 'test') ||
+    profilesState.profiles.some((profile) => Boolean(profile.calibratedAt));
+  const showOnboarding = !uiPrefs.onboardingDismissed;
 
   const handlePageTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let next = index;
@@ -105,6 +124,25 @@ export function Editor() {
     }
   };
 
+  const handleMoveBlock = (blockId: string, xMm: number, yMm: number) => {
+    updateLabel(
+      (label) => ({
+        ...label,
+        blocks: label.blocks.map((block) => {
+          if (block.id !== blockId) return block;
+          const fallbackWidth = Math.max(10, preset.labelWidthMm - label.paddingMm * 2);
+          const free = block.free ?? {
+            xMm: label.paddingMm,
+            yMm: label.paddingMm,
+            widthMm: fallbackWidth,
+          };
+          return { ...block, free: { ...free, xMm, yMm } };
+        }),
+      }),
+      { group: `free:${blockId}` },
+    );
+  };
+
   const saveLabel =
     saveStatus === 'saved' ? '자동 저장됨' : saveStatus === 'saving' ? '저장 중…' : '저장 실패';
 
@@ -116,8 +154,19 @@ export function Editor() {
       <header className="topbar">
         <div className="topbar-brand">
           <Brand asButton onClick={goToStart} />
-          <h1 className="sr-only">3114 라벨 편집기</h1>
+          <h1 className="sr-only">{presetTitle(preset)} 라벨 편집기</h1>
         </div>
+
+        <button
+          type="button"
+          className="project-chip"
+          title="프로젝트 이름 변경·백업·내보내기"
+          onClick={() => openModal({ type: 'project' })}
+        >
+          <FolderOpen size={15} aria-hidden="true" />
+          <span className="project-chip-name">{project.name}</span>
+          <span className="project-chip-spec">{preset.code}</span>
+        </button>
 
         <div
           className={`save-status save-status-${saveStatus}`}
@@ -232,7 +281,7 @@ export function Editor() {
       </div>
 
       <main className="editor-main" id="editor-main" data-mobile-view={mobileView}>
-        <section className="workspace" aria-label="3114 시트 미리보기">
+        <section className="workspace" aria-label={`${presetTitle(preset)} 시트 미리보기`}>
           <div className="page-bar">
             <div className="page-tabs-wrap">
               <div className="page-tabs" role="tablist" aria-label="시트 선택">
@@ -250,7 +299,7 @@ export function Editor() {
                       aria-selected={active}
                       tabIndex={active ? 0 : -1}
                       className={`page-tab${active ? ' is-active' : ''}`}
-                      title={`시트 ${index + 1} · 라벨 ${count}/8`}
+                      title={`시트 ${index + 1} · 라벨 ${count}/${totalSlots}`}
                       onClick={() => setCurrentPage(index)}
                       onKeyDown={(event) => handlePageTabKeyDown(event, index)}
                     >
@@ -260,7 +309,9 @@ export function Editor() {
                           {count}
                         </span>
                       ) : null}
-                      <span className="sr-only">, 라벨 {count}개 사용</span>
+                      <span className="sr-only">
+                        , {totalSlots}칸 중 라벨 {count}개 사용
+                      </span>
                     </button>
                   );
                 })}
@@ -288,23 +339,62 @@ export function Editor() {
             </button>
           </div>
 
+          {showOnboarding ? (
+            <div className="onboarding-banner" role="note" aria-label="시작 안내">
+              <div className="onboarding-steps">
+                <span className={`onboarding-step${filledTotal > 0 ? ' is-done' : ''}`}>
+                  {filledTotal > 0 ? <CheckCircle2 size={15} aria-hidden="true" /> : <Circle size={15} aria-hidden="true" />}
+                  라벨 입력
+                </span>
+                <span className={`onboarding-step${hasLabelPrint ? ' is-done' : ''}`}>
+                  {hasLabelPrint ? <CheckCircle2 size={15} aria-hidden="true" /> : <Circle size={15} aria-hidden="true" />}
+                  인쇄 전 확인
+                </span>
+                <span className={`onboarding-step${hasTestPrint ? ' is-done' : ''}`}>
+                  {hasTestPrint ? <CheckCircle2 size={15} aria-hidden="true" /> : <Circle size={15} aria-hidden="true" />}
+                  정렬 테스트
+                </span>
+              </div>
+              <button
+                type="button"
+                className="link-btn onboarding-dismiss"
+                onClick={() => setUiPrefs({ onboardingDismissed: true })}
+              >
+                다시 보지 않기
+              </button>
+            </div>
+          ) : null}
+
           <div className="stage">
-            <SheetScaler fit="contain" paddingPx={26} maxScale={0.98} className="stage-scaler">
+            <SheetScaler preset={preset} fit="contain" paddingPx={26} maxScale={0.98} className="stage-scaler">
               {() => (
                 <SheetSurface
+                  preset={preset}
                   page={page}
                   mode="screen"
                   selectedSlotIndex={selectedSlotIndex}
                   onSelectSlot={selectSlot}
                   showGuides={showGuides}
+                  freeEdit={selectedLabel?.layoutMode === 'free'}
+                  onMoveBlock={handleMoveBlock}
                 />
               )}
             </SheetScaler>
+            {pageEmpty ? (
+              <div className="empty-sheet-tip" role="status">
+                이 시트는 비어 있습니다. 라벨을 클릭해 입력하거나 <strong>일괄 입력</strong>을 사용하세요.
+              </div>
+            ) : null}
           </div>
 
           <div className="stage-foot">
-            <span>점선은 재단 위치 안내이며 인쇄물에는 나오지 않습니다.</span>
-            <span>빈 라벨은 인쇄하지 않습니다 · {SLOT_COUNT}칸</span>
+            <span>
+              점선은 재단 위치 안내이며 인쇄물에는 나오지 않습니다.
+              {selectedLabel?.layoutMode === 'free' ? ' 자유 위치 모드: 선택한 라벨의 블록을 끌어 옮길 수 있습니다.' : ''}
+            </span>
+            <span>
+              빈 라벨은 인쇄하지 않습니다 · {preset.code} {totalSlots}칸
+            </span>
           </div>
         </section>
 

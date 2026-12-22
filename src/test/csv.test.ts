@@ -6,13 +6,13 @@ import {
   parseDelimitedText,
   parseTableText,
   suggestMapping,
-  type MappingField,
 } from '../lib/csv';
+import type { MappingField } from '../lib/types';
 
 const fields: MappingField[] = [
-  { blockId: 'b_recipient', label: '받는 분', kind: 'text' },
-  { blockId: 'b_phone', label: '연락처', kind: 'text' },
-  { blockId: 'b_address', label: '주소', kind: 'text' },
+  { key: 'f_recipient', label: '받는 분', kind: 'text' },
+  { key: 'f_phone', label: '연락처', kind: 'text' },
+  { key: 'f_address', label: '주소', kind: 'text' },
 ];
 
 describe('표 데이터 파서', () => {
@@ -60,24 +60,24 @@ describe('열 자동 매핑', () => {
   it('열 제목이 있으면 이름·별칭으로 연결한다', () => {
     const mapping = suggestMapping(3, ['받는분', '전화번호', '배송지'], fields);
     expect(mapping).toEqual([
-      { colIndex: 0, blockId: 'b_recipient' },
-      { colIndex: 1, blockId: 'b_phone' },
-      { colIndex: 2, blockId: 'b_address' },
+      { colIndex: 0, fieldKey: 'f_recipient' },
+      { colIndex: 1, fieldKey: 'f_phone' },
+      { colIndex: 2, fieldKey: 'f_address' },
     ]);
   });
 
   it('열 제목이 없으면 열 순서대로 필드를 연결한다', () => {
     const mapping = suggestMapping(4, null, fields);
     expect(mapping).toEqual([
-      { colIndex: 0, blockId: 'b_recipient' },
-      { colIndex: 1, blockId: 'b_phone' },
-      { colIndex: 2, blockId: 'b_address' },
-      { colIndex: 3, blockId: null },
+      { colIndex: 0, fieldKey: 'f_recipient' },
+      { colIndex: 1, fieldKey: 'f_phone' },
+      { colIndex: 2, fieldKey: 'f_address' },
+      { colIndex: 3, fieldKey: null },
     ]);
   });
 
-  it('한 블록에 두 열이 중복 매핑되지 않는다', () => {
+  it('한 필드에 두 열이 중복 매핑되지 않는다', () => {
     const mapping = suggestMapping(2, ['이름', '받는 분'], fields);
-    expect(mapping.filter((item) => item.blockId === 'b_recipient')).toHaveLength(1);
+    expect(mapping.filter((item) => item.fieldKey === 'f_recipient')).toHaveLength(1);
   });
 });

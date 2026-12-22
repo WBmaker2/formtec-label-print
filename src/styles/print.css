@@ -180,3 +180,12 @@
     print-color-adjust: exact !important;
   }
 }
+
+@media print {
+  .preflight-scanner,
+  .pwa-update-banner,
+  .offline-banner,
+  .toast-region {
+    display: none !important;
+  }
+}

@@ -88,16 +88,41 @@ export function GuideModal({ open, onClose }: GuideModalProps) {
               <strong>아래로</strong> 옮깁니다.
             </li>
             <li>
-              보정값은 프린터 이름별로 이 브라우저에 저장되며, <strong>인쇄에만</strong> 적용됩니다.
-              편집 화면의 미리보기는 실제 규격 위치를 그대로 보여줍니다.
+              보정값은 프린터 이름·모델별로 이 브라우저에 저장되며, <strong>인쇄에만</strong> 적용됩니다.
+              보정 마법사는 ① 프린터 선택 → ② 배율 확인 → ③ 위치 맞추기 → ④ 확인·저장 순서로 진행합니다.
+            </li>
+            <li>
+              같은 프린터를 쓰는 다른 사람과는 <strong>프로필 공유 코드</strong>나 JSON으로 보정값을 주고받을
+              수 있습니다. 기기마다 오차가 있으므로 받은 값도 테스트 인쇄로 확인하세요.
             </li>
           </ol>
+        </section>
+
+        <section aria-labelledby="guide-install-title">
+          <h3 id="guide-install-title">
+            <BookOpen size={18} aria-hidden="true" />
+            3. 앱으로 설치하기 (선택)
+          </h3>
+          <ul className="guide-steps">
+            <li>
+              <strong>Chrome·Edge (PC·Android)</strong>: 주소창의 설치 아이콘을 누르거나 시작 화면의{' '}
+              <strong>앱 설치</strong> 버튼을 누르면 홈 화면·바탕화면에 설치됩니다.
+            </li>
+            <li>
+              <strong>iPhone·iPad (Safari)</strong>: 공유 버튼을 누르고 <strong>홈 화면에 추가</strong>를
+              선택하세요. 설치 후에는 인터넷이 없어도 저장된 작업으로 라벨을 편집·인쇄할 수 있습니다.
+            </li>
+            <li>
+              새 버전이 준비되면 화면 아래에 <strong>새 버전이 준비되었습니다</strong> 알림이 나타납니다.
+              ‘새로고침’을 누르면 최신 버전으로 바뀝니다.
+            </li>
+          </ul>
         </section>
 
         <section aria-labelledby="guide-faq-title">
           <h3 id="guide-faq-title">
             <BookOpen size={18} aria-hidden="true" />
-            3. 자주 묻는 문제
+            4. 자주 묻는 문제
           </h3>
           <div className="faq-list">
             <details>

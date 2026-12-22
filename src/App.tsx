@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
-import { saveProject } from './lib/storage';
+import { AlertCircle, CheckCircle2, Info, RefreshCw, WifiOff, X } from 'lucide-react';
 import { useAppStore } from './store/useAppStore';
 import { ConfirmModalHost } from './components/ConfirmModal';
 import { Editor } from './components/Editor';
@@ -25,6 +24,15 @@ const GuideModal = lazy(() =>
 );
 const UpdateLogModal = lazy(() =>
   import('./components/UpdateLogModal').then((module) => ({ default: module.UpdateLogModal })),
+);
+const PrintHistoryModal = lazy(() =>
+  import('./components/PrintHistoryModal').then((module) => ({ default: module.PrintHistoryModal })),
+);
+const ProjectMenuModal = lazy(() =>
+  import('./components/ProjectMenuModal').then((module) => ({ default: module.ProjectMenuModal })),
+);
+const LabelZoomModal = lazy(() =>
+  import('./components/LabelZoomModal').then((module) => ({ default: module.LabelZoomModal })),
 );
 
 function ToastHost() {
@@ -62,6 +70,31 @@ function ToastHost() {
   );
 }
 
+function PwaBanners() {
+  const pwa = useAppStore((state) => state.pwa);
+  const applyPwaUpdate = useAppStore((state) => state.applyPwaUpdate);
+
+  return (
+    <>
+      {!pwa.isOnline ? (
+        <div className="offline-banner" role="status">
+          <WifiOff size={15} aria-hidden="true" />
+          오프라인 모드 · 저장된 데이터로 계속 사용할 수 있습니다.
+        </div>
+      ) : null}
+      {pwa.updateReady ? (
+        <div className="pwa-update-banner" role="status" aria-live="polite">
+          <span>새 버전이 준비되었습니다.</span>
+          <button type="button" className="btn btn-primary btn-xs" onClick={applyPwaUpdate}>
+            <RefreshCw size={14} aria-hidden="true" />
+            새로고침
+          </button>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
 function ModalHost() {
   const modal = useAppStore((state) => state.modal);
   const closeModal = useAppStore((state) => state.closeModal);
@@ -76,6 +109,9 @@ function ModalHost() {
       {modal.type === 'calibration' ? <CalibrationModal open onClose={closeModal} /> : null}
       {modal.type === 'guide' ? <GuideModal open onClose={closeModal} /> : null}
       {modal.type === 'updates' ? <UpdateLogModal open onClose={closeModal} /> : null}
+      {modal.type === 'history' ? <PrintHistoryModal open onClose={closeModal} /> : null}
+      {modal.type === 'project' ? <ProjectMenuModal open onClose={closeModal} /> : null}
+      {modal.type === 'zoom' ? <LabelZoomModal open onClose={closeModal} /> : null}
     </Suspense>
   );
 }
@@ -85,14 +121,11 @@ export default function App() {
   const project = useAppStore((state) => state.project);
   const saveStatus = useAppStore((state) => state.saveStatus);
 
-  // 프로젝트 변경을 디바운스해 브라우저 로컬 저장소에 자동 저장한다.
+  // 프로젝트 변경을 디바운스해 IndexedDB에 자동 저장한다.
   useEffect(() => {
     if (!project || saveStatus !== 'saving') return undefined;
     const timer = window.setTimeout(() => {
-      const current = useAppStore.getState().project;
-      if (!current) return;
-      const ok = saveProject(current);
-      useAppStore.getState().markSaved(ok ? 'saved' : 'error');
+      void useAppStore.getState().saveActiveProject();
     }, 320);
     return () => window.clearTimeout(timer);
   }, [project, saveStatus]);
@@ -108,6 +141,7 @@ export default function App() {
       {showEditor ? <Editor /> : <StartScreen />}
       <ModalHost />
       <ToastHost />
+      <PwaBanners />
       <PrintPortal />
     </>
   );

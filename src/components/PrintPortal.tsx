@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { getBuiltinPreset, getProjectPreset } from '../lib/presets';
 import { useAppStore } from '../store/useAppStore';
 import { PrintTestSheet } from './PrintTestSheet';
 import { SheetSurface } from './SheetSurface';
@@ -27,7 +28,6 @@ export function PrintPortal() {
       } catch {
         // 폰트 로딩 확인 실패는 인쇄를 막지 않는다.
       }
-      // 인쇄 DOM이 페인트된 뒤 대화상자를 연다.
       await new Promise<void>((resolve) => {
         requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
       });
@@ -57,14 +57,21 @@ export function PrintPortal() {
     profilesState.profiles[0];
 
   if (printJob.kind === 'test') {
+    const preset = project ? getProjectPreset(project) : getBuiltinPreset(printJob.presetCode);
     return createPortal(
-      <PrintTestSheet offset={printJob.offset} profileName={activeProfile?.name ?? '기본 프린터'} />,
+      <PrintTestSheet
+        preset={preset}
+        offset={printJob.offset}
+        profileName={activeProfile?.name ?? printJob.profileName}
+      />,
       target,
     );
   }
 
+  if (!project) return null;
+  const preset = getProjectPreset(project);
   const pages = printJob.pageIndices
-    .map((index) => project?.pages[index])
+    .map((index) => project.pages[index])
     .filter((page): page is NonNullable<typeof page> => Boolean(page));
 
   return createPortal(
@@ -72,6 +79,7 @@ export function PrintPortal() {
       {pages.map((page, index) => (
         <SheetSurface
           key={`${page.id}-${index}`}
+          preset={preset}
           page={page}
           mode="print"
           offset={printJob.offset}

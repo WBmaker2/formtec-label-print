@@ -8,3 +8,6 @@ coverage/
 .DS_Store
 shots/
 .taste-skill/
+public/specs/
+public/sitemap.xml
+public/robots.txt
