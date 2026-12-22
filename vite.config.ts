@@ -35,6 +35,10 @@ export default defineConfig({
         navigateFallback: 'index.html',
         // 정적 규격 안내 페이지(/specs/...)는 SPA fallback 대신 네트워크에서 직접 받는다.
         navigateFallbackDenylist: [/\/specs\//],
+        // 새 서비스 워커가 대기하지 않고 바로 활성화되어, 이전 버전(v1) 사용자도 다음 로드에서 최신 앱을 받는다.
+        // 앱은 controllerchange 이벤트를 감지해 '새 버전이 준비되었습니다' 배너를 띄운다.
+        skipWaiting: true,
+        clientsClaim: true,
       },
     }),
   ],

@@ -51,7 +51,12 @@ async function boot(): Promise<void> {
   window.addEventListener('offline', () => useAppStore.getState().setOnlineStatus(false));
 
   // 프로덕션 빌드에서만 서비스 워커를 등록해 오프라인(PWA)을 지원한다.
-  if (import.meta.env.PROD) {
+  if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      // 첫 설치가 아니라 새 버전으로 바뀐 경우에만 새로고침 배너를 띄운다.
+      if (hadController) useAppStore.getState().setPwaUpdateReady(true);
+    });
     void import('virtual:pwa-register').then(({ registerSW }) => {
       const updateSW = registerSW({
         immediate: true,

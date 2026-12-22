@@ -1195,8 +1195,21 @@ export const useAppStore = create<AppState>((set, get) => ({
   setSwUpdateFn: (fn) => set((state) => ({ pwa: { ...state.pwa, updateFn: fn } })),
   applyPwaUpdate: () => {
     const fn = get().pwa.updateFn;
-    if (fn) void fn(true);
-    else window.location.reload();
+    const reload = () => window.location.reload();
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+      reload();
+      return;
+    }
+    void navigator.serviceWorker
+      .getRegistration()
+      .then((registration) => {
+        if (registration?.waiting && fn) {
+          void fn(true);
+        } else {
+          reload();
+        }
+      })
+      .catch(reload);
   },
   promptInstall: async () => {
     const event = get().pwa.installPrompt;
